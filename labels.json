@@ -1,0 +1,40 @@
+{
+  "run_id": "20251113_042937",
+  "dataset_ref": "seroshkarim/cotton-leaf-disease-dataset",
+  "dataset_title": "cotton leaf disease dataset",
+  "healthy_label": "Healthy Leaf",
+  "disease_labels": [
+    "Bacterial Blight",
+    "Curl Virus",
+    "Herbicide Growth Damage",
+    "Leaf Hopper Jassids",
+    "Leaf Redding",
+    "Leaf Variegation"
+  ],
+  "binary_label_map": {
+    "healthy": 0,
+    "diseased": 1
+  },
+  "disease_label_to_index": {
+    "Bacterial Blight": 0,
+    "Curl Virus": 1,
+    "Herbicide Growth Damage": 2,
+    "Leaf Hopper Jassids": 3,
+    "Leaf Redding": 4,
+    "Leaf Variegation": 5
+  },
+  "class_counts": {
+    "Leaf Redding": 1578,
+    "Curl Virus": 1431,
+    "Herbicide Growth Damage": 1280,
+    "Healthy Leaf": 1257,
+    "Bacterial Blight": 1250,
+    "Leaf Hopper Jassids": 1225,
+    "Leaf Variegation": 1116
+  },
+  "split_sizes": {
+    "train": 6395,
+    "val": 1371,
+    "test": 1371
+  }
+}

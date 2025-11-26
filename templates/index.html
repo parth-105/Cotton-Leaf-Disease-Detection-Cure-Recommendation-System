@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cotton Leaf Disease Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            min-height: 600px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 50px 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        
+        .upload-area:hover {
+            background: #f0f0ff;
+            border-color: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .upload-area.dragover {
+            background: #e8e8ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .upload-hint {
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .image-display {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .image-display img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .result-box {
+            padding: 30px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .result-healthy {
+            background: #d4edda;
+            border: 3px solid #28a745;
+            color: #155724;
+        }
+        
+        .result-diseased {
+            background: #f8d7da;
+            border: 3px solid #dc3545;
+            color: #721c24;
+        }
+        
+        .result-title {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .result-confidence {
+            font-size: 20px;
+            margin: 10px 0;
+        }
+        
+        .prob-bar {
+            height: 35px;
+            background: #e9ecef;
+            border-radius: 18px;
+            margin: 12px 0;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .prob-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            transition: width 0.8s ease;
+            min-width: 50px;
+        }
+        
+        .prob-label {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: 600;
+            color: #333;
+            z-index: 1;
+        }
+        
+        .prob-value {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: 600;
+            color: #333;
+            z-index: 1;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            font-size: 18px;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .disease-info {
+            background: #fff3cd;
+            border: 3px solid #ffc107;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        .disease-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #856404;
+            margin-bottom: 15px;
+        }
+        
+        .disease-confidence {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .cure-section {
+            background: #d1ecf1;
+            border: 3px solid #0c5460;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+        }
+        
+        .cure-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0c5460;
+            margin-bottom: 20px;
+        }
+        
+        .cure-subsection {
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        .cure-subtitle {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .cure-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .cure-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #555;
+        }
+        
+        .cure-list li:before {
+            content: "•";
+            position: absolute;
+            left: 10px;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .fertilizer-item, .medicine-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 10px;
+            border-left: 3px solid #667eea;
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+        
+        .item-image {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+        
+        .item-content {
+            flex: 1;
+        }
+        
+        .fertilizer-name, .medicine-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+        
+        .fertilizer-detail, .medicine-detail {
+            font-size: 14px;
+            color: #666;
+            margin: 4px 0;
+            line-height: 1.5;
+        }
+        
+        .recovery-time {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin-top: 15px;
+        }
+        
+        .recovery-time strong {
+            color: #856404;
+        }
+        
+        .back-btn {
+            background: #6c757d;
+            width: auto;
+            padding: 12px 30px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .back-btn:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌿 Cotton Leaf Disease Detector</h1>
+        <p class="subtitle">AI-Powered Two-Stage Disease Classification System</p>
+        
+        <!-- Page 1: Upload & Stage 1 (Healthy/Diseased) -->
+        <div class="page active" id="page1">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📤</div>
+                <p class="upload-text">Click to upload or drag & drop your image</p>
+                <p class="upload-hint">Supports JPG, PNG, JPEG, GIF, BMP, WEBP</p>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+            
+            <div class="image-display" id="previewContainer" style="display: none;">
+                <img id="preview" alt="Preview">
+            </div>
+            
+            <button class="btn" id="predictBtn" onclick="predictStage1()" disabled>🔍 Check if Healthy or Diseased</button>
+            
+            <div class="error" id="errorMsg"></div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">Analyzing image...</p>
+            </div>
+            
+            <div id="stage1Result" style="display: none;"></div>
+        </div>
+        
+        <!-- Page 2: Disease Identification -->
+        <div class="page" id="page2">
+            <button class="btn back-btn" onclick="goToPage(1)">← Back to Upload</button>
+            <h2 style="text-align: center; margin-bottom: 20px; color: #333;">🔬 Disease Identification</h2>
+            
+            <div class="image-display">
+                <img id="diseaseImage" alt="Leaf Image">
+            </div>
+            
+            <div class="loading" id="loadingDisease">
+                <div class="spinner"></div>
+                <p class="loading-text">Identifying disease type...</p>
+            </div>
+            
+            <div id="diseaseResult" style="display: none;"></div>
+        </div>
+        
+        <!-- Page 3: Cure Information -->
+        <div class="page" id="page3">
+            <button class="btn back-btn" onclick="goToPage(2)">← Back to Disease Info</button>
+            <h2 style="text-align: center; margin-bottom: 20px; color: #333;">💊 Treatment & Cure Information</h2>
+            
+            <div class="image-display">
+                <img id="cureImage" alt="Leaf Image">
+            </div>
+            
+            <div id="cureResult"></div>
+        </div>
+    </div>
+    
+    <script>
+        let currentImageFile = null;
+        let stage1Data = null;
+        let diseaseData = null;
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const previewContainer = document.getElementById('previewContainer');
+        const predictBtn = document.getElementById('predictBtn');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        
+        // Click to upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please upload an image file');
+                return;
+            }
+            
+            currentImageFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                previewContainer.style.display = 'block';
+                predictBtn.disabled = false;
+                document.getElementById('stage1Result').style.display = 'none';
+                errorMsg.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function showError(message) {
+            errorMsg.textContent = 'Error: ' + message;
+            errorMsg.style.display = 'block';
+        }
+        
+        function goToPage(pageNum) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(`page${pageNum}`).classList.add('active');
+        }
+        
+        async function predictStage1() {
+            if (!currentImageFile) return;
+            
+            predictBtn.disabled = true;
+            loading.style.display = 'block';
+            document.getElementById('stage1Result').style.display = 'none';
+            errorMsg.style.display = 'none';
+            
+            const formData = new FormData();
+            formData.append('image', currentImageFile);
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    showError(data.error || 'Prediction failed');
+                    return;
+                }
+                
+                stage1Data = data;
+                displayStage1Result(data);
+                
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                loading.style.display = 'none';
+                predictBtn.disabled = false;
+            }
+        }
+        
+        function displayStage1Result(data) {
+            const healthyPercent = (data.stage1_prob_healthy * 100).toFixed(1);
+            const diseasedPercent = (data.stage1_prob_diseased * 100).toFixed(1);
+            
+            let resultHTML = '';
+            
+            if (data.is_healthy) {
+                resultHTML = `
+                    <div class="result-box result-healthy">
+                        <div class="result-title">✅ Healthy Leaf Detected!</div>
+                        <div class="result-confidence">Confidence: ${healthyPercent}%</div>
+                        <div style="margin-top: 20px;">
+                            <div class="prob-bar">
+                                <div class="prob-label">Healthy</div>
+                                <div class="prob-fill" style="width: ${data.stage1_prob_healthy * 100}%"></div>
+                                <div class="prob-value">${healthyPercent}%</div>
+                            </div>
+                            <div class="prob-bar">
+                                <div class="prob-label">Diseased</div>
+                                <div class="prob-fill" style="width: ${data.stage1_prob_diseased * 100}%"></div>
+                                <div class="prob-value">${diseasedPercent}%</div>
+                            </div>
+                        </div>
+                        <p style="margin-top: 20px; font-size: 18px;">Your cotton leaf appears to be healthy. No treatment needed!</p>
+                    </div>
+                `;
+            } else {
+                resultHTML = `
+                    <div class="result-box result-diseased">
+                        <div class="result-title">⚠️ Disease Detected!</div>
+                        <div class="result-confidence">Diseased Probability: ${diseasedPercent}%</div>
+                        <div style="margin-top: 20px;">
+                            <div class="prob-bar">
+                                <div class="prob-label">Healthy</div>
+                                <div class="prob-fill" style="width: ${data.stage1_prob_healthy * 100}%"></div>
+                                <div class="prob-value">${healthyPercent}%</div>
+                            </div>
+                            <div class="prob-bar">
+                                <div class="prob-label">Diseased</div>
+                                <div class="prob-fill" style="width: ${data.stage1_prob_diseased * 100}%"></div>
+                                <div class="prob-value">${diseasedPercent}%</div>
+                            </div>
+                        </div>
+                        <p style="margin-top: 20px; font-size: 18px; margin-bottom: 20px;">A disease has been detected in your cotton leaf.</p>
+                        <button class="btn btn-secondary" onclick="identifyDisease()">🔍 Find Which Disease</button>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('stage1Result').innerHTML = resultHTML;
+            document.getElementById('stage1Result').style.display = 'block';
+        }
+        
+        async function identifyDisease() {
+            if (!currentImageFile) return;
+            
+            goToPage(2);
+            document.getElementById('diseaseImage').src = stage1Data.image_data_url;
+            document.getElementById('loadingDisease').style.display = 'block';
+            document.getElementById('diseaseResult').style.display = 'none';
+            
+            const formData = new FormData();
+            formData.append('image', currentImageFile);
+            
+            try {
+                const response = await fetch('/predict_disease', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    alert('Error: ' + (data.error || 'Prediction failed'));
+                    goToPage(1);
+                    return;
+                }
+                
+                diseaseData = data;
+                displayDiseaseResult(data);
+                
+            } catch (error) {
+                alert('Network error: ' + error.message);
+                goToPage(1);
+            } finally {
+                document.getElementById('loadingDisease').style.display = 'none';
+            }
+        }
+        
+        function displayDiseaseResult(data) {
+            const confidencePercent = (data.disease_confidence * 100).toFixed(1);
+            const diseaseHTML = `
+                <div class="disease-info">
+                    <div class="disease-name">🔍 ${data.disease_label}</div>
+                    <div class="disease-confidence">Confidence: ${confidencePercent}%</div>
+                    <div style="margin-top: 20px;">
+                        <div class="prob-bar">
+                            <div class="prob-label">Confidence</div>
+                            <div class="prob-fill" style="width: ${data.disease_confidence * 100}%"></div>
+                            <div class="prob-value">${confidencePercent}%</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="showCure()" style="margin-top: 25px;">💊 Find Cure</button>
+                </div>
+            `;
+            
+            document.getElementById('diseaseResult').innerHTML = diseaseHTML;
+            document.getElementById('diseaseResult').style.display = 'block';
+        }
+        
+        function getImageUrl(itemName, category) {
+            // Map common items to specific image search terms
+            const itemMappings = {
+                'fertilizer': {
+                    'potassium': 'potassium+fertilizer+agriculture',
+                    'phosphorus': 'phosphorus+fertilizer+agriculture',
+                    'organic': 'organic+compost+fertilizer',
+                    'nitrogen': 'nitrogen+fertilizer+agriculture',
+                    'npk': 'npk+fertilizer+agriculture',
+                    'dap': 'dap+fertilizer+agriculture',
+                    'urea': 'urea+fertilizer+agriculture'
+                },
+                'medicine': {
+                    'copper': 'copper+fungicide+agriculture',
+                    'streptomycin': 'streptomycin+antibiotic+agriculture',
+                    'mancozeb': 'mancozeb+fungicide+agriculture',
+                    'carbendazim': 'carbendazim+fungicide+agriculture',
+                    'chlorothalonil': 'chlorothalonil+fungicide+agriculture',
+                    'pesticide': 'agricultural+pesticide+spray',
+                    'fungicide': 'fungicide+agriculture+crop'
+                }
+            };
+            
+            // Extract keywords from item name
+            const itemLower = itemName.toLowerCase();
+            let searchQuery = '';
+            
+            // Check for specific mappings
+            if (category === 'fertilizer') {
+                for (const [key, value] of Object.entries(itemMappings.fertilizer)) {
+                    if (itemLower.includes(key)) {
+                        searchQuery = value;
+                        break;
+                    }
+                }
+            } else if (category === 'medicine') {
+                for (const [key, value] of Object.entries(itemMappings.medicine)) {
+                    if (itemLower.includes(key)) {
+                        searchQuery = value;
+                        break;
+                    }
+                }
+            }
+            
+            // If no specific mapping found, create search query from item name
+            if (!searchQuery) {
+                const keywords = itemLower
+                    .replace(/[^a-z0-9\s]/g, ' ')
+                    .split(/\s+/)
+                    .filter(w => w.length > 2 && !['the', 'and', 'for', 'with'].includes(w))
+                    .slice(0, 3)
+                    .join('+');
+                
+                const categoryTerms = {
+                    'fertilizer': 'agricultural+fertilizer',
+                    'medicine': 'agricultural+pesticide',
+                    'treatment': 'crop+treatment'
+                };
+                
+                searchQuery = keywords ? `${keywords}+${categoryTerms[category] || 'agriculture'}` : (categoryTerms[category] || 'agriculture');
+            }
+            
+            // Use Unsplash random image API with search terms
+            // Note: Unsplash Source is deprecated, using alternative approach
+            // Using a placeholder service that provides relevant images
+            return `https://images.unsplash.com/photo-${Math.floor(Math.random() * 1000000)}?w=400&h=300&fit=crop&q=80`;
+        }
+        
+        // Better approach: Use specific curated image URLs with accurate agricultural images
+        function getImageUrlImproved(itemName, category) {
+            // Create a deterministic hash for consistent images
+            const hash = itemName.toLowerCase().split('').reduce((acc, char) => {
+                return ((acc << 5) - acc) + char.charCodeAt(0);
+            }, 0);
+            
+            const imageId = Math.abs(hash);
+            
+            // Curated list of accurate agricultural images from Unsplash
+            const fertilizerImages = [
+                'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400&h=300&fit=crop&q=80', // Fertilizer bags
+                'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop&q=80', // Agricultural fertilizer
+                'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=400&h=300&fit=crop&q=80', // Plant nutrients
+                'https://images.unsplash.com/photo-1416339306562-f3d12fefd36f?w=400&h=300&fit=crop&q=80', // Organic fertilizer
+                'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=400&h=300&fit=crop&q=80', // NPK fertilizer
+                'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=300&fit=crop&q=80'  // Agricultural chemicals
+            ];
+            
+            const medicineImages = [
+                'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop&q=80', // Pesticide spray
+                'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400&h=300&fit=crop&q=80', // Crop protection
+                'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=400&h=300&fit=crop&q=80', // Agricultural medicine
+                'https://images.unsplash.com/photo-1416339306562-f3d12fefd36f?w=400&h=300&fit=crop&q=80', // Fungicide
+                'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=400&h=300&fit=crop&q=80', // Plant treatment
+                'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?w=400&h=300&fit=crop&q=80'  // Agricultural spray
+            ];
+            
+            // Map specific item names to more accurate images
+            const itemLower = itemName.toLowerCase();
+            let selectedImage = null;
+            
+            if (category === 'fertilizer') {
+                if (itemLower.includes('potassium')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400&h=300&fit=crop&q=80';
+                } else if (itemLower.includes('phosphorus') || itemLower.includes('dap')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop&q=80';
+                } else if (itemLower.includes('organic') || itemLower.includes('compost')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=400&h=300&fit=crop&q=80';
+                } else if (itemLower.includes('npk') || itemLower.includes('nitrogen')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1416339306562-f3d12fefd36f?w=400&h=300&fit=crop&q=80';
+                } else {
+                    selectedImage = fertilizerImages[imageId % fertilizerImages.length];
+                }
+            } else if (category === 'medicine') {
+                if (itemLower.includes('copper')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop&q=80';
+                } else if (itemLower.includes('streptomycin') || itemLower.includes('antibiotic')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400&h=300&fit=crop&q=80';
+                } else if (itemLower.includes('fungicide') || itemLower.includes('mancozeb') || itemLower.includes('carbendazim')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=400&h=300&fit=crop&q=80';
+                } else if (itemLower.includes('pesticide') || itemLower.includes('spray')) {
+                    selectedImage = 'https://images.unsplash.com/photo-1416339306562-f3d12fefd36f?w=400&h=300&fit=crop&q=80';
+                } else {
+                    selectedImage = medicineImages[imageId % medicineImages.length];
+                }
+            }
+            
+            return selectedImage || (category === 'fertilizer' ? fertilizerImages[0] : medicineImages[0]);
+        }
+        
+        function showCure() {
+            if (!diseaseData || !diseaseData.cure_info) {
+                alert('Cure information not available for this disease.');
+                return;
+            }
+            
+            goToPage(3);
+            document.getElementById('cureImage').src = diseaseData.image_data_url;
+            
+            const cure = diseaseData.cure_info;
+            let cureHTML = `
+                <div class="cure-section">
+                    <div class="cure-title">💊 Treatment & Cure for ${diseaseData.disease_label}</div>
+                    
+                    ${cure.description ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">📋 Description</div>
+                            <p style="color: #555; line-height: 1.6;">${cure.description}</p>
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.symptoms && cure.symptoms.length > 0 ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">🔍 Symptoms</div>
+                            <ul class="cure-list">
+                                ${cure.symptoms.map(symptom => `<li>${symptom}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.cure && cure.cure.immediate_actions && cure.cure.immediate_actions.length > 0 ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">⚡ Immediate Actions</div>
+                            <ul class="cure-list">
+                                ${cure.cure.immediate_actions.map(action => `<li>${action}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.cure && cure.cure.fertilizers && cure.cure.fertilizers.length > 0 ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">🌱 Recommended Fertilizers</div>
+                            ${cure.cure.fertilizers.map(fert => {
+                                const imageUrl = fert.image_url || getImageUrlImproved(fert.name, 'fertilizer');
+                                return `
+                                <div class="fertilizer-item">
+                                    <img src="${imageUrl}" 
+                                         alt="${fert.name}" 
+                                         class="item-image"
+                                         onerror="this.src='https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=400&h=300&fit=crop'">
+                                    <div class="item-content">
+                                        <div class="fertilizer-name">${fert.name}</div>
+                                        <div class="fertilizer-detail"><strong>Type:</strong> ${fert.type || 'N/A'}</div>
+                                        <div class="fertilizer-detail"><strong>Application:</strong> ${fert.application || 'N/A'}</div>
+                                        <div class="fertilizer-detail"><strong>Timing:</strong> ${fert.timing || 'N/A'}</div>
+                                    </div>
+                                </div>
+                            `;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.cure && cure.cure.medicines && cure.cure.medicines.length > 0 ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">💉 Medicines & Treatments</div>
+                            ${cure.cure.medicines.map(med => {
+                                const imageUrl = med.image_url || getImageUrlImproved(med.name, 'medicine');
+                                return `
+                                <div class="medicine-item">
+                                    <img src="${imageUrl}" 
+                                         alt="${med.name}" 
+                                         class="item-image"
+                                         onerror="this.src='https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop'">
+                                    <div class="item-content">
+                                        <div class="medicine-name">${med.name}</div>
+                                        <div class="medicine-detail"><strong>Products:</strong> ${Array.isArray(med.products) ? med.products.join(', ') : med.products || 'N/A'}</div>
+                                        <div class="medicine-detail"><strong>Dosage:</strong> ${med.dosage || 'N/A'}</div>
+                                        <div class="medicine-detail"><strong>Application:</strong> ${med.application || 'N/A'}</div>
+                                        <div class="medicine-detail"><strong>Frequency:</strong> ${med.frequency || 'N/A'}</div>
+                                    </div>
+                                </div>
+                            `;
+                            }).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.cure && cure.cure.preventive_measures && cure.cure.preventive_measures.length > 0 ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">🛡️ Preventive Measures</div>
+                            <ul class="cure-list">
+                                ${cure.cure.preventive_measures.map(measure => {
+                                    const measureName = typeof measure === 'string' ? measure : measure.name;
+                                    return `<li>${measureName}</li>`;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.cure && cure.cure.organic_alternatives && cure.cure.organic_alternatives.length > 0 ? `
+                        <div class="cure-subsection">
+                            <div class="cure-subtitle">🌿 Organic Alternatives</div>
+                            <ul class="cure-list">
+                                ${cure.cure.organic_alternatives.map(alt => {
+                                    const altName = typeof alt === 'string' ? alt : alt.name;
+                                    return `<li>${altName}</li>`;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    
+                    ${cure.recovery_time ? `
+                        <div class="recovery-time">
+                            <strong>⏱️ Expected Recovery Time:</strong> ${cure.recovery_time}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            document.getElementById('cureResult').innerHTML = cureHTML;
+        }
+    </script>
+</body>
+</html>
